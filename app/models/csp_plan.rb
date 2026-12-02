@@ -159,7 +159,7 @@ class CspPlan
       actual = matches.sum { |bc| bc.actual_spending.to_d } + transfer_actual_for(key)
       boost = key == "savings" ? basis_yield : nil
       actual += boost.amount if boost
-      percent = percent_of_income(actual)
+      percent = bucket_percent(key, actual)
       band = Category::CSP_BUCKETS.fetch(key)
 
       Bucket.new(
@@ -219,6 +219,21 @@ class CspPlan
       return 0.to_d if income.zero?
 
       (amount / income * 100).round(1)
+    end
+
+    def bucket_percent(key, actual)
+      return percent_of_income(actual) unless income.zero?
+
+      # With no take-home recorded yet, a positive investments/savings
+      # actual is effectively 100%+ of take-home, not 0% -- flagging it
+      # below target is wrong. Spending buckets keep 0%: their status
+      # logic already treats the low side as on track, and a share of
+      # no income is not meaningfully 100%.
+      if %w[investments savings].include?(key) && actual.positive?
+        100.to_d
+      else
+        0.to_d
+      end
     end
 
     def bucket_status(percent, band, key)

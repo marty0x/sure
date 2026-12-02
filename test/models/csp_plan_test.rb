@@ -121,6 +121,28 @@ class CspPlanTest < ActiveSupport::TestCase
     assert_equal 0, plan.buckets.find { |b| b.key == "fixed_costs" }.percent
   end
 
+  test "positive investments and savings are on track before any income is recorded" do
+    k401 = @family.accounts.create!(name: "401k", balance: 0, currency: "USD", accountable: Depository.new, csp_bucket: "investments")
+    hsa = @family.accounts.create!(name: "HSA", balance: 0, currency: "USD", accountable: Depository.new, csp_bucket: "savings")
+
+    create_transfer!(account: k401, amount: -500)
+    create_transfer!(account: hsa, amount: -300)
+
+    plan = CspPlan.new(@budget.reload)
+
+    assert_equal 0, plan.income
+
+    investments = plan.buckets.find { |b| b.key == "investments" }
+    assert_equal 500, investments.actual
+    assert_equal 100, investments.percent
+    assert_equal :on_track, investments.status
+
+    savings = plan.buckets.find { |b| b.key == "savings" }
+    assert_equal 300, savings.actual
+    assert_equal 100, savings.percent
+    assert_equal :on_track, savings.status
+  end
+
   test "nets funds_movement transfers by account and rolls assigned nets into buckets" do
     hsa = @family.accounts.create!(name: "HSA", balance: 0, currency: "USD", accountable: Depository.new, csp_bucket: "savings")
     k401 = @family.accounts.create!(name: "401k", balance: 0, currency: "USD", accountable: Depository.new, csp_bucket: "investments")
