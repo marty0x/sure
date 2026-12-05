@@ -72,6 +72,21 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_equal BigDecimal("48.125"), family.basis_borrow_outstanding_usdc
   end
 
+  test "admin can set a negative basis borrow outstanding" do
+    patch user_url(@user), params: {
+      user: {
+        redirect_to: "preferences",
+        family_attributes: {
+          id: @user.family.id,
+          basis_borrow_outstanding_usdc: "-2000.5"
+        }
+      }
+    }
+
+    assert_redirected_to settings_preferences_url
+    assert_equal BigDecimal("-2000.5"), @user.family.reload.basis_borrow_outstanding_usdc
+  end
+
   test "rejects an unknown family currency" do
     patch user_url(@user), params: {
       user: {
