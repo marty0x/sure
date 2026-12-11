@@ -145,6 +145,7 @@ jobs:
 
     steps:
       - name: Install packages
+        timeout-minutes: 5
         run: |
           # GitHub runners sometimes cannot resolve the Azure Ubuntu mirror
           # (azure.archive.ubuntu.com); point apt at the canonical archive
@@ -160,6 +161,10 @@ jobs:
           sudo rm -f /etc/resolv.conf
           printf "nameserver 8.8.8.8\nnameserver 1.1.1.1\n" | sudo tee /etc/resolv.conf > /dev/null
           getent hosts archive.ubuntu.com || echo "WARNING: archive.ubuntu.com still does not resolve"
+          # The runner image's unused Microsoft source intermittently answers 403
+          # and fails the whole step; remove it before updating.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+            /etc/apt/sources.list.d/microsoft-prod.sources
           installed=false
           for attempt in 1 2 3; do
             if sudo apt-get update && sudo apt-get install --no-install-recommends -y curl libvips postgresql-client libpq-dev; then
@@ -173,7 +178,6 @@ jobs:
             echo "apt-get failed after 3 attempts" >&2
             exit 1
           fi
-
       - name: Checkout code
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
@@ -184,6 +188,9 @@ jobs:
         with:
           ruby-version: .ruby-version
           bundler-cache: true
+
+      - name: Network policy guard
+        run: ruby script/ci/deny_provider_http.rb
 
       - name: DB setup and smoke test
         run: |
@@ -282,6 +289,7 @@ jobs:
 
     steps:
       - name: Install packages
+        timeout-minutes: 5
         run: |
           # GitHub runners sometimes cannot resolve the Azure Ubuntu mirror
           # (azure.archive.ubuntu.com); point apt at the canonical archive
@@ -297,6 +305,10 @@ jobs:
           sudo rm -f /etc/resolv.conf
           printf "nameserver 8.8.8.8\nnameserver 1.1.1.1\n" | sudo tee /etc/resolv.conf > /dev/null
           getent hosts archive.ubuntu.com || echo "WARNING: archive.ubuntu.com still does not resolve"
+          # The runner image's unused Microsoft source intermittently answers 403
+          # and fails the whole step; remove it before updating.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+            /etc/apt/sources.list.d/microsoft-prod.sources
           installed=false
           for attempt in 1 2 3; do
             if sudo apt-get update && sudo apt-get install --no-install-recommends -y curl libvips postgresql-client libpq-dev; then
@@ -310,7 +322,6 @@ jobs:
             echo "apt-get failed after 3 attempts" >&2
             exit 1
           fi
-
       - name: Checkout code
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
@@ -367,6 +378,7 @@ jobs:
 
     steps:
       - name: Install packages
+        timeout-minutes: 5
         run: |
           # GitHub runners sometimes cannot resolve the Azure Ubuntu mirror
           # (azure.archive.ubuntu.com); point apt at the canonical archive
@@ -382,6 +394,10 @@ jobs:
           sudo rm -f /etc/resolv.conf
           printf "nameserver 8.8.8.8\nnameserver 1.1.1.1\n" | sudo tee /etc/resolv.conf > /dev/null
           getent hosts archive.ubuntu.com || echo "WARNING: archive.ubuntu.com still does not resolve"
+          # The runner image's unused Microsoft source intermittently answers 403
+          # and fails the whole step; remove it before updating.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+            /etc/apt/sources.list.d/microsoft-prod.sources
           installed=false
           for attempt in 1 2 3; do
             if sudo apt-get update && sudo apt-get install --no-install-recommends -y \
@@ -395,8 +411,7 @@ jobs:
           if [ "$installed" = "false" ]; then
             echo "apt-get failed after 3 attempts" >&2
             exit 1
-          fi
-          # The runner image ships a chromedriver that lags google-chrome-stable.
+          fi          # The runner image ships a chromedriver that lags google-chrome-stable.
           # Drop it so Selenium Manager resolves a driver matching the Chrome we
           # just installed, instead of the stale one in PATH.
           sudo rm -f /usr/bin/chromedriver
@@ -411,6 +426,9 @@ jobs:
         with:
           ruby-version: .ruby-version
           bundler-cache: true
+
+      - name: Network policy guard
+        run: ruby script/ci/deny_provider_http.rb
 
       - name: DB setup and smoke test
         run: |
