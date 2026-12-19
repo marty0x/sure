@@ -22,6 +22,18 @@ class BasisTrade::BorrowCostCalculatorTest < ActiveSupport::TestCase
     assert_equal 1.07, summary[:percent]
   end
 
+  test "floors the direct-borrow cost at zero when the manual borrow is negative" do
+    summary = BasisTrade::BorrowCostCalculator.new(
+      initial_amount: 10_000,
+      direct_borrow_outstanding: -2_500
+    ).summary
+
+    # A negative manual borrow is a surplus, not negative interest, so only
+    # the revolving estimate remains: (1/3) * 10,000 * 2% = $66.67.
+    assert_equal 66.67, summary[:dollars]
+    assert_equal 0.67, summary[:percent]
+  end
+
   test "returns nil when the initial amount is zero or negative" do
     assert_nil BasisTrade::BorrowCostCalculator.new(initial_amount: 0).summary
     assert_nil BasisTrade::BorrowCostCalculator.new(initial_amount: -100).summary

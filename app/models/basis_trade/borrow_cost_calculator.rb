@@ -35,7 +35,8 @@ module BasisTrade
       end
 
       def direct_borrow_cost
-        direct_borrow_outstanding * BORROW_APR
+        # A negative manual borrow is a surplus, not negative interest.
+        [ direct_borrow_outstanding, 0 ].max * BORROW_APR
       end
 
       def percent
