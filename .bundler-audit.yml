@@ -7,3 +7,9 @@ ignore:
   # the patched version. Continue checking upstream every 24 hours.
   # https://github.com/rubysec/ruby-advisory-db/blob/master/gems/css_parser/CVE-2026-152881.yml
   - CVE-2026-152881
+  # pdf-reader 2.17.0 is affected by a nested form XObject CPU-exhaustion
+  # advisory with no patched version available yet.
+  # Temporary exception (2026-12-25): remove when pdf-reader ships a fix
+  # or upstream handles this advisory.
+  # https://github.com/rubysec/ruby-advisory-db/blob/master/gems/pdf-reader/GHSA-c435-jmvx-qpw9.yml
+  - CVE-2026-159134
